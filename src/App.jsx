@@ -1,0 +1,20 @@
+import './App.css'
+import { BrowserRouter, Routes, Route } from 'react-router'
+import Start from './pages/Start'
+import UserLogin from './pages/UserLogin'
+import Home from './pages/Home'
+import UserSignup from './pages/UserSignup'
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Start />} />
+        <Route path="/login" element={<UserLogin />} />
+        <Route path="/signup" element={<UserSignup />} />
+        <Route path="/home" element={<Home />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+export default App
