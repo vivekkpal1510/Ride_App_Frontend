@@ -13,6 +13,7 @@ const CaptainSignup = () => {
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [aadhar, setAadhar] = useState('')
+  const [lisense, setLisenese] = useState('')
   const [vehicleColor, setVehicleColor] = useState('')
   const [vehiclePlate, setVehiclePlate] = useState('')
   const [vehicleType, setVehicleType] = useState('')
@@ -24,26 +25,24 @@ const CaptainSignup = () => {
 
     const captainData = {
       name: `${firstName} ${lastName}`,
-      phone: phone,
+      phoneNumber: phone,
       aadhar: aadhar,
       email: email,
       password: password,
-      vehicle: {
-        color: vehicleColor,
-        plate: vehiclePlate,
-        vehicleType: vehicleType,
-        brand: vehicleBrand,
-        model: vehicleModel
-      }
+      lisenceNumber: lisense,
+      colour: vehicleColor,
+      plateNumber: vehiclePlate,
+      carType: vehicleType,
+      brand: vehicleBrand,
+      model: vehicleModel
     }
-
     const response = await axios.post(
-      `${import.meta.env.VITE_SIGNIN_URL}`,
+      `${import.meta.env.VITE_SIGNUP_DRIVER_URL}`,
       captainData
     )
 
     if (response.status === 201) {
-      navigate('/captain-login')
+      navigate('/captain-login') 
     }
 
     setEmail('')
@@ -57,6 +56,7 @@ const CaptainSignup = () => {
     setPhone('')
     setVehicleBrand('')
     setVehicleModel('')
+    setLisenese('')
   }
 
   return (
@@ -130,6 +130,16 @@ const CaptainSignup = () => {
             placeholder='Aadhar number'
           />
 
+          <h3 className='text-lg font-medium mb-2'>Lisence Number</h3>
+          <input
+            required
+            value={lisense}
+            onChange={(e) => setLisenese(e.target.value)}
+            className='bg-[#eeeeee] mb-7 rounded-lg px-4 py-2 border w-full text-lg placeholder:text-base'
+            type="text"
+            placeholder='Lisence number'
+          />
+
           <h3 className='text-lg font-medium mb-2'>Enter Password</h3>
 
           <input
@@ -194,11 +204,11 @@ const CaptainSignup = () => {
               onChange={(e) => setVehicleType(e.target.value)}
             >
               <option value="" disabled>Select Vehicle Type</option>
-              <option value="compact_suv">COMPACT_SUV</option>
-              <option value="hatchback">HATCHBACK</option>
-              <option value="sedan">SEDAN</option>
-              <option value="xuv">XUV</option>
-              <option value="xl">XL</option>
+              <option value="COMPACT_SUV">COMPACT_SUV</option>
+              <option value="HATCHBACK">HATCHBACK</option>
+              <option value="SEDAN">SEDAN</option>
+              <option value="XUV">XUV</option>
+              <option value="XL">XL</option>
             </select>
 
           </div>
