@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import axios from 'axios';
 
 const LocationMarker = ({ setPickup, setDrop, mode }) => {
   useMapEvents({
@@ -20,71 +21,116 @@ const LocationMarker = ({ setPickup, setDrop, mode }) => {
 const Home = () => {
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
-  const [position, setPosition] = useState([28.6139, 77.209]); // default Delhi
+  const [position, setPosition] = useState([28.6139, 77.209]); 
+  const [price, setPrice] = useState(null);
   const [mode, setMode] = useState("pickup");
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition((pos) => {
-       console.log("Current position:", position);
+      console.log("Current position:", position);
       setPosition([pos.coords.latitude, pos.coords.longitude]);
     });
     console.log("Current position:", position);
   }, []);
 
-  const handleBook = () => {
-    console.log("Ride booked:", pickup, drop);
+  const handleBook = async (e) => {
+    e.preventDefault();
+
+    const params = {
+      passengerId: 1,
+      startLatitude: Number(pickup.split(",")[0].trim()),
+      startLongitude: Number(pickup.split(",")[1].trim()),
+      endLatitude: Number(drop.split(",")[0].trim()),
+      endLongitude: Number(drop.split(",")[1].trim()),
+    };
+
+    try {
+      console.log("Sending params:", params);
+
+      const response = await axios.get(
+        import.meta.env.VITE_BOOKING_PRICE_URL,
+        { params }
+      );
+
+      setPrice(response.data);
+      console.log("price", response.data);
+
+    } catch (err) {
+      console.error("Booking Error:", err);
+    }
   };
-
   return (
-    <div className = "flex min-h-screen flex-col">
-
-      {/* Inputs */}
+    <div className="flex min-h-screen flex-col">
+      <img className='w-16 mb-10'
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYQy-OIkA6In0fTvVwZADPmFFibjmszu2A0g&s"
+            alt=""
+          />
       <div className="p-5">
         <h1 className="text-2xl font-bold mb-4">Where to?</h1>
-        <div className="text-1xl font-bold mb-1">pickup 🟢  </div>
+
+        <div className="text-1xl font-bold mb-1">pickup 🟢</div>
         <input
           value={pickup}
           onFocus={() => setMode("pickup")}
-          className="bg-[#eeeeee] mb-7 rounded px-4 py-2 border w-full "
+          className="bg-[#eeeeee] mb-7 rounded px-4 py-2 border w-full"
           placeholder="Pickup location (click map)"
           readOnly
         />
-        <div className="text-1xl font-bold mb-1">drop 🔴 </div>
+
+        <div className="text-1xl font-bold mb-1">drop 🔴</div>
         <input
           value={drop}
           onFocus={() => setMode("drop")}
-          className="bg-[#eeeeee] mb-7 rounded px-4 py-2 border w-full  "
+          className="bg-[#eeeeee] mb-7 rounded px-4 py-2 border w-full"
           placeholder="Drop location (click map)"
           readOnly
         />
 
-        <button
-          onClick={handleBook}
-          className="bg-black text-white px-6 py-2 ubder rounded-md"
-        >
-          Book Ride
-        </button>
+        {/* GET PRICE BUTTON */}
+        {price === null && (
+          <button
+            onClick={handleBook}
+            className="bg-black text-white px-6 py-2 rounded-md"
+          >
+            Get Price
+          </button>
+        )}
+
+        {/* SHOW PRICE + BOOK RIDE */}
+        {price !== null && (
+          <div className="mt-4">
+            <h2 className="text-xl font-semibold mb-3">
+              Ride Price: ₹{price}
+            </h2>
+
+            <button
+              className="bg-green-600 text-white px-6 py-2 rounded-md"
+            >
+              Book Ride
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Map */}
-      <MapContainer
-        center={position}
-        zoom={15}
-        className="h-[500px] w-full"
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <LocationMarker
-          setPickup={setPickup}
-          setDrop={setDrop}
-          mode={mode}
-        />
-        {pickup && <Marker position={pickup.split(",").map(Number)} />}
-        {drop && <Marker position={drop.split(",").map(Number)} />}
-      </MapContainer>
+        <MapContainer
+          center={position}
+          zoom={15}
+          className="h-[500px] w-full"
+        >
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+
+          <LocationMarker
+            setPickup={setPickup}
+            setDrop={setDrop}
+            mode={mode}
+          />
+
+          {pickup && <Marker position={pickup.split(",").map(Number)} />}
+          {drop && <Marker position={drop.split(",").map(Number)} />}
+        </MapContainer>
     </div>
   );
-};
-
+}
 export default Home;

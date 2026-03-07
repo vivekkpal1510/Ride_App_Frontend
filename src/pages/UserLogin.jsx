@@ -71,7 +71,8 @@ const UserLogin = () => {
             Login
           </button>
         </form>
-        <p className='text-center'>New here? <Link to='/signup' className='text-blue-600'>Create new Account</Link></p>
+        <p className='text-center'>New here ? <Link to='/signup' className='text-blue-600'>Create new Account</Link></p>
+        <p className='text-center mt-2'>Sign in as Captain? <Link to='/captain-login' className='text-blue-600'>Apply here</Link></p>
       </div>
     </div>
   );
