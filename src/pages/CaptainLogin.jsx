@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useState , useContext} from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router';
 import { Link } from 'react-router';
+import {CaptainDataContext} from '../context/CaptainContext.jsx'
 
-const UserLogin = () => {
+const CaptainLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+
+  const { captain, setCaptain } = useContext(CaptainDataContext);
 
   const submitHandler = async (e) => {
     e.preventDefault();
@@ -27,9 +30,9 @@ const UserLogin = () => {
         }
       );
       if (response.status === 200) {
-        response.data.token && localStorage.setItem('token', response.data.token);
-        console.log("Login Successful:", response.data);
-        navigate('/home'); // Redirect on  captain home 
+        setCaptain(response.data.user) // Store captain data in context
+        console.log("Login Successful:", response.data.user);
+        navigate('/home'); 
       }
     } catch (err) {
       setError("Invalid username or password");
@@ -81,4 +84,4 @@ const UserLogin = () => {
   );
 };
 
-export default UserLogin;
+export default CaptainLogin;

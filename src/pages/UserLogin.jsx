@@ -1,42 +1,38 @@
-import { useState } from 'react';
+import React, { useState , useContext} from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router';
 import { Link } from 'react-router';
+import { UserDataContext } from '../context/UserContext';
 
 const UserLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const { user, setUser } = useContext(UserDataContext);
   const navigate = useNavigate();
 
-  const submitHandler = async (e) => {
-    e.preventDefault();
+const submitHandler = async (e) => {
+  e.preventDefault();
+  try {
+    const response = await axios.post(
+      import.meta.env.VITE_SIGNIN_URL,
+      { email, password },
+      { withCredentials: true }   // important for cookies
+    );
 
-    const loginData = {
-      email: email,
-      password: password
-    };
-
-    try {
-      console.log("Attempting login with:", loginData);
-      const response = await axios.post(
-        `${import.meta.env.VITE_SIGNIN_URL}`,
-        { email, password },
-        { 
-          withCredentials: true 
-        }
-      );
-      if (response.status === 200) {
-        response.data.token && localStorage.setItem('token', response.data.token);
-        console.log("Login Successful:", response.data);
-        navigate('/home'); // Redirect on success
-      }
-    } catch (err) {
-      setError("Invalid username or password");
-      console.error("Login Error:", err);
+    if (response.status === 200) {
+      const userData = response.data.user;
+      setUser(userData); // Store user data in context
+      console.log("Login Successful:", userData);
+      navigate("/home");             // redirect
     }
-  };
 
+  } catch (err) {
+    console.error(err);
+    setError(err.response?.data?.message || "Login failed");
+  }
+  
+};
   return (
     <div className='p-7 h-screen flex flex-col justify-between'>
           <img className='w-16 mb-10'
