@@ -6,6 +6,7 @@ import Home from './pages/Home'
 import CaptainSignup from './pages/CaptainSignUp'
 import UserSignup from './pages/UserSignup'
 import CaptainLogin from './pages/CaptainLogin'
+import CaptainHome from './pages/CaptainHome'
 function App() {
   return (
     <BrowserRouter>
@@ -16,6 +17,7 @@ function App() {
         <Route path="/home" element={<Home />} />
         <Route path="/captain-signup" element={<CaptainSignup />} />
         <Route path="/captain-login" element={<CaptainLogin />} />
+        <Route path="/captain-home" element={<CaptainHome />} />
       </Routes>
     </BrowserRouter>
   )

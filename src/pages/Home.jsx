@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
 import axios from 'axios';
+import { useContext } from "react";
+import { UserDataContext } from "../context/UserContext";
 
 const LocationMarker = ({ setPickup, setDrop, mode }) => {
   useMapEvents({
@@ -21,9 +23,10 @@ const LocationMarker = ({ setPickup, setDrop, mode }) => {
 const Home = () => {
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
-  const [position, setPosition] = useState([28.6139, 77.209]); 
+  const [position, setPosition] = useState(null); 
   const [price, setPrice] = useState(null);
   const [mode, setMode] = useState("pickup");
+  const { user } = useContext(UserDataContext);
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition((pos) => {
@@ -32,12 +35,12 @@ const Home = () => {
     });
     console.log("Current position:", position);
   }, []);
-
-  const handleBook = async (e) => {
+  
+  const handleprice = async (e) => {
     e.preventDefault();
 
     const params = {
-      passengerId: 1,
+      passengerId: user?.id||1,
       startLatitude: Number(pickup.split(",")[0].trim()),
       startLongitude: Number(pickup.split(",")[1].trim()),
       endLatitude: Number(drop.split(",")[0].trim()),
@@ -59,6 +62,37 @@ const Home = () => {
       console.error("Booking Error:", err);
     }
   };
+  const handlebook = async (e) => {
+    e.preventDefault();
+    
+const bookingData = {
+  passengerId: user?.id ?? 1,
+
+  startLocation: {
+    latitude: Number(pickup.split(",")[0].trim()),
+    longitude: Number(pickup.split(",")[1].trim())
+  },
+
+  endLocation: {
+    latitude: Number(drop.split(",")[0].trim()),
+    longitude: Number(drop.split(",")[1].trim())
+  }
+};
+    try {
+      const response = await axios.post(
+        import.meta.env.VITE_BOOKING_URL,
+        bookingData
+      );
+    }
+    catch (err) {
+      console.error("Booking Error:", err);
+    };
+
+
+  } 
+  if (!position) {
+    return <div>Getting location...</div>;
+  }
   return (
     <div className="flex min-h-screen flex-col">
       <img className='w-16 mb-10'
@@ -89,7 +123,7 @@ const Home = () => {
         {/* GET PRICE BUTTON */}
         {price === null && (
           <button
-            onClick={handleBook}
+            onClick={handleprice}
             className="bg-black text-white px-6 py-2 rounded-md"
           >
             Get Price
@@ -104,6 +138,7 @@ const Home = () => {
             </h2>
 
             <button
+              onClick={handlebook}
               className="bg-green-600 text-white px-6 py-2 rounded-md"
             >
               Book Ride

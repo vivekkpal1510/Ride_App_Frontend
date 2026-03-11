@@ -32,7 +32,7 @@ const CaptainLogin = () => {
       if (response.status === 200) {
         setCaptain(response.data.user) // Store captain data in context
         console.log("Login Successful:", response.data.user);
-        navigate('/home'); 
+        navigate('/captain-home'); // Redirect to captain home page
       }
     } catch (err) {
       setError("Invalid username or password");
