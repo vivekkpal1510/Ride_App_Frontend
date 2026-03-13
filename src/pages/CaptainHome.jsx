@@ -3,6 +3,8 @@ import axios from "axios";
 import { MapContainer, TileLayer, Marker } from "react-leaflet";
 import { Client } from "@stomp/stompjs";
 import { CaptainDataContext } from "../context/CaptainContext.jsx";
+
+
 const CaptainHome = () => {
   const { captain } = useContext(CaptainDataContext);
   const [position, setPosition] = useState(null);
@@ -90,7 +92,34 @@ const CaptainHome = () => {
       }
     };
   }, []);
+    // ACCEPT RIDE
+const acceptRide = async (e) => {
+  e.preventDefault();
 
+  const rideResponse = {
+    status: "SCHEDULED",
+    driverId: captain?.id||1,
+  };
+
+  try {
+    const response = await axios.post(
+      `${import.meta.env.VITE_BOOKING_PRICE_URL}/${rideRequest.bookingId}`,
+      rideResponse
+    );
+
+    console.log("Ride accepted:", response.data);
+    setRideRequest(null);
+
+  } catch (error) {
+    console.error("Error accepting ride:", error);
+  }
+};
+  // REJECT RIDE
+  const rejectRide = () => {
+    if (!clientRef.current || !rideRequest) return;
+    console.log("Ride rejected");
+    setRideRequest(null);
+  };
 
   if (!position) {
     return <div>Getting location...</div>;
