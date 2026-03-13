@@ -3,15 +3,22 @@ import axios from "axios";
 import { MapContainer, TileLayer, Marker } from "react-leaflet";
 import { Client } from "@stomp/stompjs";
 import { CaptainDataContext } from "../context/CaptainContext.jsx";
-
+import RideRequestPanel from "./RideRequestPanel.jsx";
+import RideActivePanel from "./RideActivePanel.jsx";
 
 const CaptainHome = () => {
   const { captain } = useContext(CaptainDataContext);
+
   const [position, setPosition] = useState(null);
   const [lastSentLocation, setLastSentLocation] = useState(null);
   const [rideRequest, setRideRequest] = useState(null);
+  const [ride, setRide] = useState(false);
+  const [bookingId, setBookingId] = useState(null);
+  const [otpInput, setOtpInput] = useState("");
+
   const clientRef = useRef(null);
-  // distance calculation
+
+  // DISTANCE CALCULATION
   const getDistance = (lat1, lon1, lat2, lon2) => {
     const R = 6371000;
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -22,36 +29,42 @@ const CaptainHome = () => {
         Math.cos((lat2 * Math.PI) / 180) *
         Math.sin(dLon / 2) *
         Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   };
+
   // LOCATION UPDATE
   useEffect(() => {
     const interval = setInterval(() => {
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
+
         setPosition([lat, lng]);
         if (!captain?.id) return;
+
         if (!lastSentLocation) {
           sendLocation(lat, lng);
           setLastSentLocation({ lat, lng });
           return;
         }
+
         const distance = getDistance(
           lastSentLocation.lat,
           lastSentLocation.lng,
           lat,
           lng
         );
+
         if (distance >= 10) {
           sendLocation(lat, lng);
           setLastSentLocation({ lat, lng });
         }
       });
     }, 3000);
+
     return () => clearInterval(interval);
   }, [lastSentLocation, captain]);
+
   const sendLocation = async (lat, lng) => {
     try {
       await axios.post(import.meta.env.VITE_UPDATE_CAPTION_LOCATION, {
@@ -59,84 +72,109 @@ const CaptainHome = () => {
         latitude: lat,
         longitude: lng,
       });
-      console.log("Location updated:", lat, lng);
     } catch (error) {
       console.error("Location update failed", error);
     }
   };
-  // WEBSOCKET INITIALIZE
-  const initializeWebSocket = () => {
+
+  useEffect(() => {
     const client = new Client({
       brokerURL: import.meta.env.VITE_BROKER_URL,
       onConnect: () => {
-        console.log("Connected to Ride WebSocket");
         client.subscribe("/topic/rideRequest", (message) => {
-          const ride = JSON.parse(message.body);
-          console.log("New Ride Request:", ride);
-          setRideRequest(ride);
+          setRideRequest(JSON.parse(message.body));
         });
       },
-      onWebSocketError: (error) => console.error("WebSocket error:", error),
-      onStompError: (error) => console.error("STOMP error:", error),
-      onDisconnect: () => console.log("Disconnected"),
+      onWebSocketError: (err) => console.error("WebSocket error:", err),
+      onStompError: (err) => console.error("STOMP error:", err),
     });
+
     client.activate();
     clientRef.current = client;
-  };
-  // start websocket
-  useEffect(() => {
-    initializeWebSocket();
-    return () => {
-      if (clientRef.current) {
-        clientRef.current.deactivate();
-      }
-    };
+
+    return () => client.deactivate();
   }, []);
-    // ACCEPT RIDE
-const acceptRide = async (e) => {
-  e.preventDefault();
 
-  const rideResponse = {
-    status: "SCHEDULED",
-    driverId: captain?.id||1,
+  // ACCEPT RIDE
+  const acceptRide = async (e) => {
+    e.preventDefault();
+    try {
+      await axios.post(
+        `${import.meta.env.VITE_BOOKING_PRICE_URL}/${rideRequest.bookingId}`,
+        { status: "SCHEDULED", driverId: captain?.id || 1 }
+      );
+      setBookingId(rideRequest.bookingId);
+      setRide(true);
+      setRideRequest(null);
+    } catch (error) {
+      console.error("Error accepting ride:", error);
+    }
   };
 
-  try {
-    const response = await axios.post(
-      `${import.meta.env.VITE_BOOKING_PRICE_URL}/${rideRequest.bookingId}`,
-      rideResponse
-    );
-
-    console.log("Ride accepted:", response.data);
-    setRideRequest(null);
-
-  } catch (error) {
-    console.error("Error accepting ride:", error);
-  }
-};
-  // REJECT RIDE
   const rejectRide = () => {
-    if (!clientRef.current || !rideRequest) return;
-    console.log("Ride rejected");
     setRideRequest(null);
+  };
+
+  const handleStartRide = async () => {
+    try {
+      const res = await axios.post(import.meta.env.VITE_OTP_VERIFY_URL, {
+        bookingId,
+        otp: otpInput,
+      });
+      if (res.data === true) {
+        console.log("Ride started successfully");
+      } else {
+        console.error("Invalid OTP — re-enter");
+      }
+    } catch (error) {
+      console.error("Error starting ride:", error);
+    }
+  };
+
+  const handleEndRide = async () => {
+    try {
+      await axios.post(`${import.meta.env.VITE_END_RIDE_URL}/${bookingId}`);
+      setRide(false);
+      setBookingId(null);
+      setOtpInput("");
+    } catch (error) {
+      console.error("Error ending ride:", error);
+    }
   };
 
   if (!position) {
-    return <div>Getting location...</div>;
+    return (
+      <div className="h-screen flex items-center justify-center bg-gray-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-4 border-gray-900 border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-gray-500 font-medium">
+            Acquiring location…
+          </p>
+        </div>
+      </div>
+    );
   }
+
   return (
-    <div className="h-screen w-full">
-      <img
-        className="w-16 mb-10"
-        src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYQy-OIkA6In0fTvVwZADPmFFibjmszu2A0g&s"
-        alt=""
-      />
-      <MapContainer center={position} zoom={16} className="h-[500px] w-full">
+    <div className="h-screen w-full flex flex-col bg-gray-50 relative">
+      {/* Top Bar */}
+      <div className="absolute top-4 left-4 z-[1000] bg-white rounded-2xl shadow-lg px-4 py-2 flex items-center gap-2">
+        <img
+          className="w-8 h-8 object-contain"
+          src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYQy-OIkA6In0fTvVwZADPmFFibjmszu2A0g&s"
+          alt="logo"
+        />
+        <span className="text-sm font-bold text-gray-900 tracking-tight">
+          Captain
+        </span>
+        <span className="w-2 h-2 rounded-full bg-green-500 ml-1" />
+      </div>
+
+      {/* MAP */}
+      <MapContainer center={position} zoom={16} className="flex-1 w-full">
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        {/* Captain Location */}
         <Marker position={position} />
-        {/* Pickup Marker */}
-        {rideRequest && rideRequest.startLocation && (
+        {rideRequest?.startLocation && (
           <Marker
             position={[
               rideRequest.startLocation.latitude,
@@ -144,8 +182,7 @@ const acceptRide = async (e) => {
             ]}
           />
         )}
-        {/* Drop Marker */}
-        {rideRequest && rideRequest.endLocation && (
+        {rideRequest?.endLocation && (
           <Marker
             position={[
               rideRequest.endLocation.latitude,
@@ -154,42 +191,25 @@ const acceptRide = async (e) => {
           />
         )}
       </MapContainer>
-      {rideRequest && (
-        <div className="fixed bottom-10 left-0 right-0 mx-auto w-[90%] bg-white shadow-lg p-5 rounded-xl">
-          <h2 className="text-xl font-bold mb-2">New Ride Request</h2>
-          <p>
-            <b>Passenger ID:</b> {rideRequest.passengerId}
-          </p>
-          <p>
-            <b>Pickup:</b>{" "}
-            {rideRequest.startLocation?.latitude},{" "}
-            {rideRequest.startLocation?.longitude}
-          </p>
-          <p>
-            <b>Drop:</b>{" "}
-            {rideRequest.endLocation?.latitude},{" "}
-            {rideRequest.endLocation?.longitude}
-          </p>
-          <p>
-            <b>Booking ID:</b> {rideRequest.bookingId}
-          </p>
-          <div className="flex gap-4 mt-4">
-            <button
-              onClick={acceptRide}
-              className="bg-green-600 text-white px-4 py-2 rounded"
-            >
-              Accept
-            </button>
-            <button
-              onClick={rejectRide}
-              className="bg-red-600 text-white px-4 py-2 rounded"
-            >
-              Reject
-            </button>
-          </div>
-        </div>
+
+      {rideRequest && !ride && (
+        <RideRequestPanel
+          rideRequest={rideRequest}
+          onAccept={acceptRide}
+          onReject={rejectRide}
+        />
+      )}
+
+      {ride && (
+        <RideActivePanel
+          otpInput={otpInput}
+          setOtpInput={setOtpInput}
+          onStartRide={handleStartRide}
+          onEndRide={handleEndRide}
+        />
       )}
     </div>
   );
 };
+
 export default CaptainHome;

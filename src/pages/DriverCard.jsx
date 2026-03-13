@@ -28,23 +28,24 @@ const DriverCard = ({ ride }) => (
       </div>
 
       <div className="flex flex-col">
-        <span className="text-xs text-gray-400 uppercase tracking-wide mb-1">Brand</span>
+        <span className="text-xs text-gray-400 uppercase tracking-wide mb-1">Car</span>
         <span className="text-sm font-semibold text-gray-800">
           {ride.carBrand ?? "—"}
+          {ride.carModel ?? ""}
         </span>
       </div>
 
       <div className="flex flex-col">
-        <span className="text-xs text-gray-400 uppercase tracking-wide mb-1">Model</span>
+        <span className="text-xs text-gray-400 uppercase tracking-wide mb-1">otp</span>
         <span className="text-sm font-semibold text-gray-800">
-          {ride.carModel ?? "—"}
+          {ride.otp ?? "—"}
         </span>
       </div>
 
     </div>
 
     <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-400">
-      📍 Track your driver on the map below
+      Your driver is on the way! Please wait at your pickup location.
     </div>
 
   </div>

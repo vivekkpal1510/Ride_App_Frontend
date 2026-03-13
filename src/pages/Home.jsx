@@ -51,7 +51,7 @@ const Home = () => {
       brokerURL: import.meta.env.VITE_BROKER_URL,
       onConnect: () => {
         console.log("Connected to Ride WebSocket");
-        client.subscribe(`/topic/response/${user.id}`, (message) => {
+        client.subscribe(`/topic/response/1`, (message) => {
           const rideData = JSON.parse(message.body);
           console.log("Ride Response Received:", rideData);
           setRide(rideData);
